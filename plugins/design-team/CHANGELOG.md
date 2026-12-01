@@ -2,7 +2,7 @@
 
 ## 0.6.19
 
-- **Change:** `design.md` has a **Models** table. A filled row sets the model for one specialist, and the product lead passes it when it dispatches that agent, replacing the `haiku` it uses for `Explore` if that row is set. It survives plugin updates. The product lead's own model is still the session's. Unfilled, nothing changes.
+- **Change:** `design.md` has a **Models** table. A filled row sets the model for one specialist, and the product lead passes it when it dispatches that agent (documented in the README's *Choosing models*, and `/init-design` points to it at the end), replacing the `haiku` it uses for `Explore` if that row is set. It survives plugin updates. The product lead's own model is still the session's. Unfilled, nothing changes.
 
 ## 0.6.18
 

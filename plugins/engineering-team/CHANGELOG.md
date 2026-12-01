@@ -2,7 +2,7 @@
 
 ## 0.5.17
 
-- **Change:** `project.md` has a **Models** table. A filled row sets the model for one agent, and the tech lead passes it when it dispatches that agent. It survives plugin updates, which overwrite the model each agent file sets. The tech lead's own model is still the session's. Unfilled, nothing changes.
+- **Change:** `project.md` has a **Models** table. A filled row sets the model for one agent, and the tech lead passes it when it dispatches that agent (documented in the README's *Choosing models*, and `/init-team` points to it at the end). It survives plugin updates, which overwrite the model each agent file sets. The tech lead's own model is still the session's. Unfilled, nothing changes.
 
 ## 0.5.16
 

@@ -33,6 +33,25 @@ Every agent reads it on dispatch. Agent definitions are installed plugin content
 .claude/qa/                  <- plans, scripts, fixtures, run evidence (or `qa_dir` in project.md)
 ```
 
+## Choosing models
+
+Each agent's model is set in its definition, and a plugin update overwrites that. To run an agent on a different model, add a `## Models` table to `.claude/team/project.md`:
+
+```
+## Models
+
+| Agent | Model | Why |
+| ----- | ----- | --- |
+| code-reviewer | sonnet | reruns on every fix |
+```
+
+The model is `sonnet`, `opus` or `haiku`. The tech lead passes it when it dispatches that agent. An agent with no row keeps the model its definition sets. `/init-team` doesn't ask about this, and a profile written before this option existed doesn't have the section: copy it from the template (`templates/team/project.md`) or type it in.
+
+- It can't change the tech lead, which runs on the model the session started with.
+- It applies from the next dispatch. A running agent keeps its model.
+- Nothing enforces it. Check what ran in `usage.jsonl`, or with the team-ops `cost-report` skill.
+- A cheaper model is only worth keeping if its findings match on a real PR. Compare before you rely on it.
+
 ## Starting from a design package
 
 If the `design-team` plugin produced a package for the work, point the tech lead at it:
