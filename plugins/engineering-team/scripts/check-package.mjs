@@ -15,8 +15,12 @@
 // since the status and boxes are what it sets once the checks pass.
 // --local-prototypes is for hosts that can't publish to claude.ai: an HTML prototype
 // kept in the package (a `ux/<file>.html` path that exists) counts as linked.
+// Code drift is a NOTE, never a failure: for the codebase row whose role is "this repo", the
+// files the documents cite (path/to/file.ext, with or without :line) that changed or were deleted
+// between the recorded commit and HEAD. Other repositories are reported as not checked.
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 
 const argv = process.argv.slice(2);
 const dir = argv.find((a) => !a.startsWith('--'));
@@ -334,6 +338,54 @@ if (docs['ux.md']) {
       advice.push(`README.md has no Prototype row; add one with ux.md's primary prototype (${primary}) so the review page and hub link it`);
     }
     record(localPrototypes ? 'Every UX prototype is in the package and linked from ux.md' : 'Every UX prototype is published and linked from ux.md', problems);
+  }
+}
+
+// ---- Code drift (advice, not a failure): files the documents cite that changed since the commit the design was grounded at.
+// Only the repository holding the package can be checked; another repository's row is reported as not checked.
+{
+  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+  let rows = [];
+  let top = '';
+  try {
+    top = git('rev-parse', '--show-toplevel').trim();
+    rows = tables(section(index, /^codebases/i)).flat().filter((r) => !isTemplateRow(r));
+  } catch {
+    // Not in a git checkout: nothing to compare against.
+  }
+  const toRel = (p) => p.split('\\').join('/');
+  const pkgRel = top ? toRel(relative(top, resolve(dir))).replace(/\/?$/, '/') : '';
+  for (const r of rows) {
+    const name = Object.values(r)[0] || '(row)';
+    const commit = col(r, 'commit').replace(/[`*]/g, '').trim();
+    if (!/^[0-9a-f]{7,40}$/i.test(commit)) continue;
+    if (!/this repo/i.test(col(r, 'role'))) {
+      advice.push(`${name}: code drift since ${commit} not checked (not the repository holding this package); compare it by hand before decomposing`);
+      continue;
+    }
+    try {
+      git('cat-file', '-e', `${commit}^{commit}`);
+    } catch {
+      advice.push(`${name}: commit ${commit} is not in this checkout, so code drift was not checked (fetch it, or the clone may be shallow)`);
+      continue;
+    }
+    const atCommit = new Set(git('ls-tree', '-r', '--name-only', '--full-tree', commit).split('\n').filter(Boolean));
+    const cited = new Set();
+    for (const text of [...Object.values(docs), index]) {
+      for (const m of (text || '').matchAll(/(?<![\w./@-])((?:[\w@.-]+\/)+[\w@.-]+\.[A-Za-z0-9]{1,8})(?=[:`\s),.;|]|$)/g)) {
+        if (atCommit.has(m[1]) && !m[1].startsWith(pkgRel)) cited.add(m[1]);
+      }
+    }
+    if (!cited.size) continue;
+    const changed = new Map();
+    for (const line of git('diff', '--name-status', '--no-renames', commit, 'HEAD').split('\n')) {
+      const [s, ...p] = line.split('\t');
+      if (s && p.length) changed.set(p.join('\t'), s === 'D' ? 'deleted' : 'modified');
+    }
+    const moved = [...cited].filter((p) => changed.has(p)).sort();
+    if (!moved.length) continue;
+    const shown = moved.slice(0, 10).map((p) => `${p} (${changed.get(p)})`).join(', ');
+    advice.push(`${name}: ${moved.length} of ${cited.size} files the documents cite changed since ${commit}: ${shown}${moved.length > 10 ? `, and ${moved.length - 10} more` : ''}. Re-read them before decomposing; a cited line or value may have moved`);
   }
 }
 

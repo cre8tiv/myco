@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.18
+
+- **Change:** `check-package.mjs` reports code drift as a `NOTE`: for the codebase row whose role is "this repo", the files the package's documents cite that changed or were deleted between the recorded commit and HEAD. It never fails the check, and says "not checked" for other repositories or a commit missing from the checkout. The product-lead gives the human that list when it resumes a package.
+
 ## 0.6.17
 
 - **Fix:** the tech designer opens every code claim it makes (`file:line`, enum or migration value, route list, "not changed" component) at the recorded commit, and states a rule instead of pinning a value the trunk allocates. Five of the nine problems engineering sent back on one package were claims about existing code that nobody had checked, and the package auditor can't catch them because it only compares documents with each other.
