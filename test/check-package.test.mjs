@@ -511,3 +511,10 @@ describe('code drift since the recorded commit', () => {
     assert.doesNotMatch(out.stdout, /drift|changed since/);
   });
 });
+
+test('the product lead runs the check on the commit it marks ready, and says which', () => {
+  const lead = readFileSync(join(script('design-team', 'check-package.mjs'), '..', '..', 'agents', 'product-lead.md'), 'utf8');
+  assert.match(lead, /run `check-package\.mjs <packages_dir>\/<slug> --ready` at that commit/);
+  assert.match(lead, /Tell the human the commit SHA you ran it at/);
+  assert.match(lead, /An edit after a run needs another run/);
+});

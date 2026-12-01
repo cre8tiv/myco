@@ -174,7 +174,7 @@ Before declaring the package ready, verify it hangs together. Start with `node $
 - Every codebase the design was grounded in is recorded with its commit, and every delivery slice names the one repository it changes. Slices in a repository other than this one are called out in the handoff, since this repository's engineering team won't build them.
 - **The documents agree with each other.** The checks above confirm each piece exists, not that the pieces match. Commit the package first, then dispatch the read-only `design-team:package-auditor` with the package path, that commit's SHA and the phase-1 key scenarios. It reads every document at the SHA, so edits you make while it runs don't move what it audits, and it uses the PRD's decision log as the authority. It returns each disagreement with file:line on both sides, which D-entry supports which side, and the owner. Send each to the owning specialist; one with no D-entry behind either side is a question for the human. Commit the fixes and re-run it at the new SHA until it returns none. It is the one place a strong model earns its cost, because the findings that matter are subtle drift between documents, so don't swap in `general-purpose` or a lighter model.
 
-Then update `README.md`: document status, the **Prototype** row, the readiness checklist, the **Codebases** table, and the **Handoff** section — what engineering should build first, which requirement IDs make up phase 1, the constraints it must honor, which slices land in which repository, and anything deliberately left undecided.
+Then update `README.md`: document status, the **Prototype** row, the readiness checklist, the **Codebases** table, and the **Handoff** section — what engineering should build first, which requirement IDs make up phase 1, the constraints it must honor, which slices land in which repository, and anything deliberately left undecided. Those README edits are what the script reads for the commits, the **Codebases** table and the readiness ticks, so commit them and run `check-package.mjs` again on that commit. An edit after a run needs another run.
 
 ## 8. Review, sign-off and handoff
 
@@ -186,7 +186,7 @@ You can also publish a review page earlier, at any milestone the human asks for 
 
 If `review_pages` is `none`, or you can't publish (a headless run has no `Artifact` tool), skip to the handoff: say why, and offer the rendered file if the skill produced one.
 
-Once it's signed off, set the status to **Ready for engineering** and tell the human how to hand it over:
+Once it's signed off, set the status to **Ready for engineering**, commit it, and run `check-package.mjs <packages_dir>/<slug> --ready` at that commit: only that form checks the status line and the ticks. Tell the human the commit SHA you ran it at and what it printed. If it fails, the package is not ready, whatever an earlier run said; fix it and run again. Then tell the human how to hand it over:
 
 ```
 claude --agent engineering-team:tech-lead
