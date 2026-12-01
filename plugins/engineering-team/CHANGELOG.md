@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.16
+
+- **Change:** `check-package.mjs` (the copy the tech lead runs) reports code drift as a `NOTE`: files the package cites that changed since the commit it was grounded at. The tech lead re-reads them before decomposing and raises a moved line or value as an Engineering feedback row.
+
 ## 0.5.15
 
 - **Change:** `qa-specialist` treats fixtures like plans and scripts (checked first, reused before added), re-runs every plan that uses a script or fixture it changes and says which in the report, copies reusable files from a parent or sibling branch's library when the tech lead names one, and deletes obsolete scripts and fixtures with their index rows. In connectcloud the QA library lived on PR branches, not the trunk: a stacked branch inherited its parent's plans, but sibling branches each rebuilt their own scripts, and a shared change got no re-review. The tech lead now names the branches whose libraries QA should read.

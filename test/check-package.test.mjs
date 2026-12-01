@@ -3,6 +3,7 @@
 // breaks one thing, because the useful question is whether the right problem is named.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { sandbox, runNode, script } from './helpers.mjs';
@@ -425,4 +426,69 @@ test('the package index template has the feedback section the check reads', () =
   const tpl = readFileSync(join(script('design-team', 'check-package.mjs'), '..', '..', 'templates', 'package-index.md'), 'utf8');
   assert.match(tpl, /^## Engineering feedback$/m);
   assert.match(tpl, /Table with columns `# \| Raised \| Where \| Problem \| Status \| Resolution`/);
+});
+
+describe('code drift since the recorded commit', () => {
+  const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' }).trim();
+
+  /** A repo holding the package and two source files; returns the first commit and a way to run the check. */
+  function repo(t, tech) {
+    const sb = sandbox(t);
+    const root = join(sb.root, 'repo');
+    mkdirSync(join(root, 'src'), { recursive: true });
+    mkdirSync(join(root, 'docs', 'pkg'), { recursive: true });
+    writeFileSync(join(root, 'src', 'pick.ts'), 'export const a = 1;\n');
+    writeFileSync(join(root, 'src', 'waves.ts'), 'export const b = 1;\n');
+    git(root, 'init', '-q');
+    git(root, 'add', '.');
+    git(root, 'commit', '-q', '-m', 'base');
+    const sha = git(root, 'rev-parse', 'HEAD');
+    const pkg = join(root, 'docs', 'pkg');
+    const files = { ...GOOD, 'README.md': INDEX.replace('4f2a9c1', sha), 'tech-design.md': TECH + `\nPick lives at \`src/pick.ts:12\` and waves at src/waves.ts:3. See ${tech || 'src/pick.ts'}.\n` };
+    for (const [n, text] of Object.entries(files)) writeFileSync(join(pkg, n), text);
+    return { root, pkg, sha, run: () => runNode(CHECK, { args: [pkg] }) };
+  }
+
+  test('says nothing when the cited files are unchanged', async (t) => {
+    const r = repo(t);
+    const out = await r.run();
+    assert.equal(out.status, 0, out.stdout);
+    assert.doesNotMatch(out.stdout, /changed since/);
+  });
+
+  test('names the cited files that changed or were deleted, and ignores uncited ones', async (t) => {
+    const r = repo(t);
+    writeFileSync(join(r.root, 'src', 'pick.ts'), 'export const a = 2;\n');
+    git(r.root, 'rm', '-q', 'src/waves.ts');
+    writeFileSync(join(r.root, 'src', 'other.ts'), 'x\n');
+    git(r.root, 'add', '.');
+    git(r.root, 'commit', '-q', '-m', 'move');
+    const out = await r.run();
+    assert.equal(out.status, 0, out.stdout);
+    assert.match(out.stdout, /NOTE\s+orders-service: 2 of 2 files the documents cite changed since/);
+    assert.match(out.stdout, /src\/pick\.ts \(modified\)/);
+    assert.match(out.stdout, /src\/waves\.ts \(deleted\)/);
+    assert.doesNotMatch(out.stdout, /other\.ts/);
+  });
+
+  test('a change to the package itself is not drift', async (t) => {
+    const r = repo(t);
+    writeFileSync(join(r.pkg, 'prd.md'), PRD + '\n');
+    git(r.root, 'add', '.');
+    git(r.root, 'commit', '-q', '-m', 'edit package');
+    assert.doesNotMatch((await r.run()).stdout, /changed since/);
+  });
+
+  test('another repository is reported as not checked, and an unknown commit is said so', async (t) => {
+    const r = repo(t);
+    const out = await r.run();
+    assert.match(out.stdout, /billing-contract: code drift since a1b2c3d4e5f6 not checked/);
+    writeFileSync(join(r.pkg, 'README.md'), INDEX);
+    assert.match((await r.run()).stdout, /orders-service: commit 4f2a9c1 is not in this checkout/);
+  });
+
+  test('outside a git checkout the check is silent', async (t) => {
+    const out = await check(t);
+    assert.doesNotMatch(out.stdout, /drift|changed since/);
+  });
 });
