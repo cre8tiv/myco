@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.20
+
+- **Fix:** `check-package.mjs` accepts a note after the commit in the Codebases table (`96fd2f9 (unchanged through e5ee082)`). It required a bare SHA, so a package with that note failed the "records its commit" check, and the drift note skipped it. The SHA must start the cell and contain a digit; "see 4f2a9c1" and a word like "defaced" still fail.
+- **Fix:** the product-lead runs `check-package.mjs` on the commit it marks ready, with `--ready`, and tells the human the SHA and the result. A trial package passed 9 of 9 at three earlier commits, then the lead rewrote the Codebases row and signed off without running it again, and told the human it passed.
+
 ## 0.6.19
 
 - **Change:** `design.md` has a **Models** table. A filled row sets the model for one specialist, and the product lead passes it when it dispatches that agent (documented in the README's *Choosing models*, and `/init-design` points to it at the end), replacing the `haiku` it uses for `Explore` if that row is set. It survives plugin updates. The product lead's own model is still the session's. Unfilled, nothing changes.

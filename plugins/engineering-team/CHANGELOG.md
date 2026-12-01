@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.18
+
+- **Fix:** the copy of `check-package.mjs` the tech lead runs accepts a note after the commit in the Codebases table, as the design-team copy now does. A package whose index said `96fd2f9 (unchanged through e5ee082)` failed `--ready` on the bare-SHA rule.
+
 ## 0.5.17
 
 - **Change:** `project.md` has a **Models** table. A filled row sets the model for one agent, and the tech lead passes it when it dispatches that agent (documented in the README's *Choosing models*, and `/init-team` points to it at the end). It survives plugin updates, which overwrite the model each agent file sets. The tech lead's own model is still the session's. Unfilled, nothing changes.

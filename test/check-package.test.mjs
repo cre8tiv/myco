@@ -231,6 +231,16 @@ describe('check-package.mjs', () => {
     assert.match(r.stdout, /orders-service: no commit recorded/);
   });
 
+  test('a note after the commit is allowed; a word that is not a SHA is not a commit', async (t) => {
+    const ok = await check(t, { 'README.md': edit(INDEX, '| 4f2a9c1 |', '| `4f2a9c1` (service code; unchanged through e5ee082) |') });
+    assert.equal(ok.status, 0, ok.stdout);
+    for (const cell of ['see 4f2a9c1', 'defaced', '4f2a9c', 'none yet']) {
+      const r = await check(t, { 'README.md': edit(INDEX, '| 4f2a9c1 |', `| ${cell} |`) });
+      assert.equal(r.status, 1, cell);
+      assert.match(r.stdout, /orders-service: no commit recorded/, cell);
+    }
+  });
+
   test('an unreferenced ADR is advice, not a failure', async (t) => {
     const r = await check(t, { 'architecture.md': '## 11. Decisions\n\n### ADR-1: Use a queue\n\nBecause.\n' });
     assert.equal(r.status, 0);
@@ -471,6 +481,15 @@ describe('code drift since the recorded commit', () => {
     assert.doesNotMatch(out.stdout, /other\.ts/);
   });
 
+  test('a note after the commit does not stop the drift check', async (t) => {
+    const r = repo(t);
+    writeFileSync(join(r.pkg, 'README.md'), INDEX.replace('4f2a9c1', `\`${r.sha}\` (service code; unchanged through later commits)`));
+    writeFileSync(join(r.root, 'src', 'pick.ts'), 'export const a = 2;\n');
+    git(r.root, 'add', '.');
+    git(r.root, 'commit', '-q', '-m', 'move');
+    assert.match((await r.run()).stdout, /orders-service: 1 of 2 files the documents cite changed since/);
+  });
+
   test('a change to the package itself is not drift', async (t) => {
     const r = repo(t);
     writeFileSync(join(r.pkg, 'prd.md'), PRD + '\n');
@@ -491,4 +510,11 @@ describe('code drift since the recorded commit', () => {
     const out = await check(t);
     assert.doesNotMatch(out.stdout, /drift|changed since/);
   });
+});
+
+test('the product lead runs the check on the commit it marks ready, and says which', () => {
+  const lead = readFileSync(join(script('design-team', 'check-package.mjs'), '..', '..', 'agents', 'product-lead.md'), 'utf8');
+  assert.match(lead, /run `check-package\.mjs <packages_dir>\/<slug> --ready` at that commit/);
+  assert.match(lead, /Tell the human the commit SHA you ran it at/);
+  assert.match(lead, /An edit after a run needs another run/);
 });
