@@ -103,6 +103,14 @@ const col = (row, word) => row[Object.keys(row).find((k) => k.includes(word)) ??
 /** An unfilled template cell: blank, or a `<placeholder>`. @param {string} cell @returns {boolean} */
 const isPlaceholder = (cell) => BLANK.test(cell) || /^<.*>$/.test(cell.trim());
 
+/**
+ * The commit a Codebases cell records: a SHA of 7 to 40 hex digits that starts the cell, so
+ * a note after it ("96fd2f9 (unchanged through e5ee082)") is allowed. It needs a digit, so a
+ * word made only of a-f is not a commit. '' when there is none.
+ * @param {string} cell @returns {string}
+ */
+const commitOf = (cell) => cell.match(/^(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b/i)?.[0] ?? '';
+
 /** A table row copied from a template and never filled in. @param {Record<string,string>} row @returns {boolean} */
 const isTemplateRow = (row) => Object.values(row).every(isPlaceholder);
 
@@ -278,8 +286,8 @@ const secIds = new Set();
   for (const r of rows) {
     const name = Object.values(r)[0] || '(row)';
     if (isPlaceholder(name)) continue;
-    const commit = col(r, 'commit').replace(/[`*]/g, '').trim();
-    if (!/^[0-9a-f]{7,40}$/i.test(commit)) problems.push(`${name}: no commit recorded (got "${commit || 'blank'}")`);
+    const cell = col(r, 'commit').replace(/[`*]/g, '').trim();
+    if (!commitOf(cell)) problems.push(`${name}: no commit recorded (got "${cell || 'blank'}")`);
   }
   record('Every codebase the design was grounded in records its commit', problems);
 }
@@ -357,8 +365,8 @@ if (docs['ux.md']) {
   const pkgRel = top ? toRel(relative(top, resolve(dir))).replace(/\/?$/, '/') : '';
   for (const r of rows) {
     const name = Object.values(r)[0] || '(row)';
-    const commit = col(r, 'commit').replace(/[`*]/g, '').trim();
-    if (!/^[0-9a-f]{7,40}$/i.test(commit)) continue;
+    const commit = commitOf(col(r, 'commit').replace(/[`*]/g, '').trim());
+    if (!commit) continue;
     if (!/this repo/i.test(col(r, 'role'))) {
       advice.push(`${name}: code drift since ${commit} not checked (not the repository holding this package); compare it by hand before decomposing`);
       continue;
