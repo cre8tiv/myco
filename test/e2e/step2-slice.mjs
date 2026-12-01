@@ -21,6 +21,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeRunReport } from './report.mjs';
 import { scaffoldShortlinks } from './scaffold.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -135,6 +136,18 @@ console.log(
   `permission denials ${(result.permission_denials ?? []).length}`,
 );
 console.log(`dispatched: ${dispatched.join(' > ')}`);
+const show = (path) => tryGit(repo, 'show', `${sliceBranch}:${path}`) ?? '';
+const out = writeRunReport({
+  step: 'step2', title: 'Step 2: slice S1, from handoff to a committed human-approval handoff',
+  transcript: join(dir, 'transcript.jsonl'), checks, result, dispatched, wallS,
+  note: replay ? `Replay of ${dir}.` : undefined,
+  sections: [
+    { title: `Branch ${sliceBranch ?? '(none)'}`, lang: '', body: sliceBranch ? `${git(repo, 'log', '--oneline', `main..${sliceBranch}`)}\n\n${git(repo, 'diff', '--stat', 'main', sliceBranch)}` : 'no slice branch' },
+    ...handoff.map((f) => ({ title: `Handoff: ${f}`, body: show(f) })),
+    ...qaReport.map((f) => ({ title: `QA report: ${f}`, body: show(f) })),
+  ],
+});
+console.log(`report: ${join(out, 'report.md')}`);
 if (replay) console.log(`(replay of ${dir})`);
 else if (process.env.E2E_KEEP || failed) console.log(`kept: ${dir}`);
 else rmSync(dir, { recursive: true, force: true });

@@ -16,6 +16,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeRunReport } from './report.mjs';
 import { scaffoldShortlinks } from './scaffold.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -83,6 +84,8 @@ console.log(
   `wall ${wallS}s, api ${Math.round((result.duration_api_ms ?? 0) / 1000)}s, permission denials ${denied.length}`,
 );
 if (denied.length) console.log('denied:', denied.map((d) => `${d.tool_name} ${JSON.stringify(d.tool_input).slice(0, 100)}`).join('\n        '));
+const out = writeRunReport({ step: 'step1', title: 'Step 1: the tech lead plans the shortlinks package', transcript: join(dir, 'transcript.jsonl'), checks, result, dispatched, wallS });
+console.log(`report: ${join(out, 'report.md')}`);
 if (process.env.E2E_KEEP || failed) console.log(`kept: ${dir}`);
 else rmSync(dir, { recursive: true, force: true });
 process.exit(failed ? 1 : 0);

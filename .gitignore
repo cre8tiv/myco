@@ -1,2 +1,5 @@
 # Written by `claude plugin eval`: per-run results, traces and HTML reports.
 evals/results/
+
+# Review copies of end-to-end runs: report and transcript.
+.e2e-runs/
