@@ -107,7 +107,7 @@ Done when: every template section is filled or deliberately marked N/A, and the 
 
 ## 5. Dispatch the specialists
 
-Dispatch each specialist **once the questions that would change its output are decided** — not when the whole PRD is closed, and not before its inputs exist. Dispatching the architect while the deployment model is still open produces a document you'll throw away.
+If `design.md`'s **Models** table has a filled row for an agent, pass that model as the `model` of the `Agent` call that dispatches it, in place of the one named below; with no row, pass none and the agent's own definition applies. Dispatch each specialist **once the questions that would change its output are decided** — not when the whole PRD is closed, and not before its inputs exist. Dispatching the architect while the deployment model is still open produces a document you'll throw away.
 
 | Specialist | Needs decided first | Can run alongside |
 | ---------- | ------------------- | ----------------- |

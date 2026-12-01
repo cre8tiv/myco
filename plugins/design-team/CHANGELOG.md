@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.19
+
+- **Change:** `design.md` has a **Models** table. A filled row sets the model for one specialist, and the product lead passes it when it dispatches that agent, replacing the `haiku` it uses for `Explore` if that row is set. It survives plugin updates. The product lead's own model is still the session's. Unfilled, nothing changes.
+
 ## 0.6.18
 
 - **Change:** `check-package.mjs` reports code drift as a `NOTE`: for the codebase row whose role is "this repo", the files the package's documents cite that changed or were deleted between the recorded commit and HEAD. It never fails the check, and says "not checked" for other repositories or a commit missing from the checkout. The product-lead gives the human that list when it resumes a package.
