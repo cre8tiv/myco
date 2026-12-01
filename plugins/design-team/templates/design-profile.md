@@ -45,6 +45,14 @@ Each package is published as a readable page — a summary for people, then ever
 - **Who reviews:** <who the product lead should suggest sharing pages with, beyond the sign-off names>
 - Pages are private until shared from claude.ai. Publishing needs an interactive session signed in to claude.ai.
 
+## Models
+
+Leave this table unfilled to run every specialist on the model its definition sets. A row overrides that model for one agent, and survives plugin updates, which overwrite the agent files. The product lead passes the model when it dispatches the agent. A row for `Explore` replaces the `haiku` it is dispatched with. It cannot change the product lead itself: that runs on the model the session was started with.
+
+| Agent | Model (`sonnet`, `opus` or `haiku`) | Why |
+| ----- | ----------------------------------- | --- |
+| <e.g. package-auditor> | <sonnet> | <e.g. compare its findings against Opus on one package before keeping> |
+
 ## Where to ground
 
 The systems the product lead and specialists search before recommending anything.

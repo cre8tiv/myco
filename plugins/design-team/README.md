@@ -99,6 +99,25 @@ Published prototypes are private until you share them, and sharing the review pa
 
 `/init-design` also takes stock of the design systems and design artifacts that already exist — claude.ai design systems, earlier Claude Design canvases, the repo's tokens and component library, Figma libraries — and records the relevant ones, and which is canonical, in `design.md`. The ux-designer reads them before designing, applies the canonical tokens even to HTML prototypes, and extends existing Figma frames and components rather than approximating them.
 
+## Choosing models
+
+Each specialist's model is set in its definition, and a plugin update overwrites that. To run one on a different model, add a `## Models` table to `.claude/team/design.md`:
+
+```
+## Models
+
+| Agent | Model | Why |
+| ----- | ----- | --- |
+| package-auditor | sonnet | compare against Opus on one package first |
+```
+
+The model is `sonnet`, `opus` or `haiku`. The product lead passes it when it dispatches that agent, and a row for `Explore` replaces the `haiku` it uses for codebase sweeps. An agent with no row keeps the model its definition sets. `/init-design` doesn't ask about this, and a profile written before this option existed doesn't have the section: copy it from the template (`templates/design-profile.md`) or type it in.
+
+- It can't change the product lead, which runs on the model the session started with.
+- It applies from the next dispatch. A running agent keeps its model.
+- Nothing enforces it. Check what ran in `usage.jsonl`, or with the team-ops `cost-report` skill.
+- A cheaper model is only worth keeping if its output holds up on a real package. Compare before you rely on it.
+
 ## Handing off to engineering
 
 With the `engineering-team` plugin installed:

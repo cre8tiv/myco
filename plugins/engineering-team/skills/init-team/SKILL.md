@@ -150,6 +150,7 @@ Then tell the user, briefly:
 4. **The next step** — one concrete action, not a menu (see below). Mention that `agent-coach` is for later: after a week or a batch of tickets, since it needs traffic before its three-occurrence threshold means anything.
 5. **The merge policy in plain words** — "agents will/won't merge without you, and here's how you'll be told" — plus the verified gate result.
 6. **Anything you deliberately left blank** and what would fill it in.
+7. **One line on models:** every agent runs on the model its definition sets; a `## Models` table in `project.md` overrides that per agent (see the README's *Choosing models*). Don't ask about it.
 
 Don't dump the generated file into the chat — say where it is and what's in it.
 

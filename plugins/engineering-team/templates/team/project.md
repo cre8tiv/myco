@@ -68,6 +68,14 @@ while any of it is unaddressed.
 
 If this repo has no automated PR reviewers, say so here and the team will skip the step.
 
+## Models
+
+Leave this table unfilled to run every agent on the model its definition sets. A row overrides that model for one agent, and survives plugin updates, which overwrite the agent files. The tech lead passes the model when it dispatches the agent. It cannot change the tech lead itself: that runs on the model the session was started with.
+
+| Agent | Model (`sonnet`, `opus` or `haiku`) | Why |
+| ----- | ----------------------------------- | --- |
+| <e.g. code-reviewer> | <sonnet> | <e.g. reruns on every fix; compare findings against Opus before keeping> |
+
 ## Human approval and notification
 
 - **Merge policy:** <human-approval | autonomous> — must match `merge_policy` above.

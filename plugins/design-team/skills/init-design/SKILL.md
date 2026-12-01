@@ -91,6 +91,7 @@ Summarize briefly:
 2. **What you verified** vs. took on trust.
 3. **What to commit:** `.claude/team/design.md` and `.claude/team/knowledge.md`.
 4. **Anything you deliberately left blank** and what would fill it in.
+5. **One line on models:** every specialist runs on the model its definition sets; a `## Models` table in `design.md` overrides that per agent (see the README's *Choosing models*). Don't ask about it.
 
 Don't paste the generated file into the chat; say where it is.
 
