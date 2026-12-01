@@ -11,6 +11,7 @@
     "check:versions": "node scripts/check-version-bumps.mjs",
     "sync:agents": "node scripts/sync-agent-blocks.mjs",
     "eval": "claude plugin eval . --tag portable --scaffold --ablation none --trust-plugin --no-publish --allow-tools Write --max-cost-usd 15",
+    "e2e:step1": "node test/e2e/step1-handoff.mjs",
     "eval:all": "claude plugin eval . --scaffold --ablation none --trust-plugin --no-publish --allow-tools Write --max-cost-usd 15"
   }
 }

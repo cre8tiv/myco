@@ -10,3 +10,5 @@ A design package for a small HTTP service, and the repositories it describes, fo
 - `project.md`: the engineering profile, committed by the scaffold on top. No tracker, `human-approval`, no remote.
 
 **Rebuilding it.** Run `scaffoldShortlinks(dir)` from `../../scaffold.mjs`. The package must pass `check-package.mjs --ready`; `test/e2e-fixture.test.mjs` checks that without a model.
+
+**Running the handoff check.** `npm run e2e:step1` runs the tech-lead against a fresh scaffold, planning only, and checks that it ran the readiness check, dispatched nothing, wrote no code, planned S1 to S4 and set S5 aside as the docs repository's work. It calls a model (about $0.70 per run, capped at `E2E_BUDGET_USD`, default 4), so it is not part of `npm test`. It loads only project settings so the caller's global hooks can't change the result; in a first run those hooks made the same plan take 12 minutes instead of 2.5.
