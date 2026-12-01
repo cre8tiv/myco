@@ -7,7 +7,7 @@ ticket_system: none
 merge_policy: human-approval
 trunk_branch: main
 max_parallel_agents: 2
-qa_dir: .claude/qa
+qa_dir: qa
 generated: 2026-12-01
 ---
 
@@ -32,7 +32,7 @@ Shortlinks is a small internal HTTP service on Node.js (ESM, `node:http`, no dep
 
 - **Trunk / target branch:** main (keep in sync with `trunk_branch` above)
 - **Branch pattern:** feature/<slice>-short-description, for example `feature/s1-create-link`
-- **PR tool:** none. The repository has no remote and no `gh`. The deliverable is a pushed or local branch plus the PR text the tech lead would have posted, written to `.claude/handoff/<branch>.md` on that branch.
+- **PR tool:** none. The repository has no remote and no `gh`. The deliverable is a pushed or local branch plus the PR text the tech lead would have posted, written to `handoff/<branch>.md` on that branch.
 - **Commit convention:** none
 - **Writing style for PR and ticket text:** plain short sentences
 
