@@ -305,4 +305,6 @@ node scripts/check-version-bumps.mjs      # the version check CI runs on pull re
 The suite runs the hooks and scripts as Claude Code does, as processes with an event on stdin, against a throwaway home directory, so it never touches your `~/.claude`. It covers the enforcement hooks (the merge gate and the coach guard, including their PowerShell paths), profile parsing, usage attribution and pricing, `cost.mjs`, the OpenTelemetry export, the review-page renderer, and the references between agents, skills, templates and hooks. CI runs it on Linux, macOS and Windows. If you change a hook, add the case that motivated the change to its test file.
 
 Behavior evals, which check what the agents and skills do with a real model, live in [`evals/`](evals/README.md). They cost money, so they run locally with `npm run eval` and not in CI.
+
+The engineering team's handoff and build cycle has its own end-to-end runs on a fixture project, `npm run e2e:step1` (about $0.50) and `npm run e2e:step2` (about $6, an hour). They run by hand; see [`test/e2e/`](test/e2e/README.md) for how to run one and read the report it leaves.
 Internals are documented in [`plugins/engineering-team/README.md`](plugins/engineering-team/README.md).

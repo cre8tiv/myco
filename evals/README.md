@@ -41,7 +41,7 @@ plugins: ["../../../plugins/engineering-team", "../../../plugins/team-ops"]
 
 **Cases where an agent writes a file need `--allow-tools Write`.** `Write` is a gated tool: without the operator grant the dispatched agent can't see it, searches for it, and hands the write to another agent (`security-reviewer-finds-seeded-gaps` scored 0.86 for exactly this). Both npm scripts pass the grant. Unlike a shell grant it works on Windows, so such a case is still `portable`.
 
-**Agents are dispatched by name, not run as the session agent.** The docs don't describe running one as the session agent, so a case asks for it ("Use the engineering-team:code-reviewer agent to…"). That exercises the agent's own instructions, including its tools. It does not exercise a lead dispatching others.
+**Agents are dispatched by name, not run as the session agent.** The docs don't describe running one as the session agent, so a case asks for it ("Use the engineering-team:code-reviewer agent to…"). That exercises the agent's own instructions, including its tools. It does not exercise a lead dispatching others. That is covered by the end-to-end runs in [`test/e2e/`](../test/e2e/README.md).
 
 ## What the cases can and can't tell you
 
