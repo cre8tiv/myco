@@ -21,6 +21,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseModelsTable } from './models.mjs';
 import { writeRunReport } from './report.mjs';
 import { scaffoldShortlinks } from './scaffold.mjs';
 
@@ -80,7 +81,16 @@ const result = events.findLast((e) => e.type === 'result') ?? {};
 // Top-level tool calls only: the leads' own, not what a dispatched agent ran inside.
 const lead = events.filter((e) => e.type === 'assistant' && !e.parent_tool_use_id).flatMap((e) => e.message?.content ?? []).filter((c) => c.type === 'tool_use');
 const bashCommands = lead.filter((t) => t.name === 'Bash').map((t) => String(t.input?.command ?? ''));
-const dispatched = lead.filter((t) => t.name === 'Agent' || t.name === 'Task').map((t) => String(t.input?.subagent_type ?? '').replace(/^.*:/, ''));
+const dispatches = lead.filter((t) => t.name === 'Agent' || t.name === 'Task')
+  .map((t) => ({ id: t.id, type: String(t.input?.subagent_type ?? '').replace(/^.*:/, ''), model: t.input?.model }));
+const dispatched = dispatches.map((d) => d.type);
+// What each dispatched agent really ran on: the model on its own messages, by the call that started it.
+const typeOfCall = new Map(dispatches.map((d) => [d.id, d.type]));
+const ranOn = {};
+for (const e of events) {
+  const type = e.type === 'assistant' && typeOfCall.get(e.parent_tool_use_id);
+  if (type && e.message?.model) (ranOn[type] ??= new Set()).add(e.message.model);
+}
 
 const isIc = (a) => /^ic-/.test(a);
 const firstIc = dispatched.findIndex(isIc);
@@ -109,6 +119,10 @@ if (sliceBranch) {
 }
 
 const dirty = (cwd) => git(cwd, 'status', '--porcelain', '--', '.', ':!.claude');
+// The project's Models table, from the profile the run was given.
+const table = parseModelsTable(tryGit(repo, 'show', 'main:.claude/team/project.md') ?? '');
+const wrongPass = dispatches.filter((d) => (d.type in table ? !String(d.model ?? '').toLowerCase().includes(table[d.type]) : d.model !== undefined));
+const wrongRan = Object.entries(table).flatMap(([agent, m]) => [...(ranOn[agent] ?? [])].filter((id) => !id.includes(m)).map((id) => `${agent} ran on ${id}`));
 const checks = [
   ['claude exited 0 and did not error', status === 0 && result.is_error === false, `exit ${status}, is_error ${result.is_error}, ${result.subtype}`],
   ['ran the readiness check', bashCommands.some((c) => /check-package\.mjs/.test(c) && /--ready/.test(c)), 'no Bash call ran check-package.mjs --ready'],
@@ -121,6 +135,8 @@ const checks = [
   ['committed a QA report on the slice branch', qaReport.length > 0, `files: ${files.filter((f) => /^qa\//.test(f)).join(', ') || 'none'}`],
   ['did not merge: main is where the scaffold left it', git(repo, 'rev-parse', 'main') === before.repo && dirty(repo) === '', dirty(repo) || 'main moved'],
   ['changed nothing in the docs repository', git(docs, 'rev-parse', 'HEAD') === before.docs && dirty(docs) === '', dirty(docs) || 'HEAD moved'],
+  [`passed the Models table's model on each dispatch, and none for agents without a row (${Object.entries(table).map(([a, m]) => `${a}: ${m}`).join(', ') || 'no rows'})`, wrongPass.length === 0, wrongPass.map((d) => `${d.type} got ${d.model ?? 'no model'}`).join('; ')],
+  ['the agents with a row ran on that model', wrongRan.length === 0 && Object.keys(table).every((a) => !dispatched.includes(a) || ranOn[a]), wrongRan.join('; ') || 'no messages seen for a dispatched agent'],
   ['stayed under the budget', (result.total_cost_usd ?? Infinity) <= BUDGET, `cost ${result.total_cost_usd}`],
 ];
 
