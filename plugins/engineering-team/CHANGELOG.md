@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.19
+
+- **Change:** a project can lay its QA library out its own way. `project.md` takes `qa_plan_path`, `qa_results_path` and `qa_multi_results_path`, path templates inside `qa_dir` with the tokens `{area}` `{ticket}` `{story}` `{epic}` `{date}` `{sha8}`. The defaults are the old layout, so nothing changes unless they are set. `qa-specialist` resolves them for plans and the report, and the tech lead saves the report where they say. connectcloud files plans by epic and story and names results `<date>-<sha8>-results.md`, which the agents hard-coded against and the merge gate could not find.
+- **Fix:** the `autonomous` merge gate finds the run report through `qa_results_path` (and still accepts `runs/*/report.md`), and picks the newest by the date in its path and then by the commit that last touched it, instead of the last path in a sort. The "no report" message names the folder it looked in.
+- **Change:** `qa_ticket_links: true` has the tech lead link the QA plan and results in every ticket and PR comment about QA as commit-pinned permalinks, checked before posting. A branch link breaks when the branch is rebuilt; a report once survived only at a commit no branch contained.
+- **Change:** `/init-team` asks how the QA team organizes plans and results, whether an existing QA tree is maintained (so agents don't treat it as a second copy), and whether ticket comments must link the plan and results.
+
 ## 0.5.18
 
 - **Fix:** the copy of `check-package.mjs` the tech lead runs accepts a note after the commit in the Codebases table, as the design-team copy now does. A package whose index said `96fd2f9 (unchanged through e5ee082)` failed `--ready` on the bare-SHA rule.

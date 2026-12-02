@@ -5,7 +5,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { sandbox, runHook, script, writeProfile } from './helpers.mjs';
 
 const GATE = script('engineering-team', 'merge-gate.mjs');
@@ -295,8 +295,16 @@ describe('merge_policy: autonomous requires a passing QA run', () => {
       git(sb.project, 'commit', '-q', '-m', `qa ${dir}`);
       push();
     };
+    /** Commits a file anywhere under the QA directory, for layouts that don't use runs/. */
+    const qaFile = (rel, lines, { sha = git(sb.project, 'rev-parse', 'HEAD') } = {}) => {
+      mkdirSync(dirname(join(sb.project, qaDir, rel)), { recursive: true });
+      writeFileSync(join(sb.project, qaDir, rel), lines.map((l) => l.replace('<sha>', sha)).join('\n') + '\n');
+      git(sb.project, 'add', qaDir);
+      git(sb.project, 'commit', '-q', '-m', `qa ${rel}`);
+      push();
+    };
     push();
-    return { qaReport, push, env: { ...sb.env, MERGE_GATE_GH: ghStub } };
+    return { qaReport, qaFile, push, env: { ...sb.env, MERGE_GATE_GH: ghStub } };
   }
   const run = (sb, r, command) => runHook(GATE, { agent_type: LEAD, cwd: sb.project, tool_name: 'Bash', tool_input: { command } }, { env: r.env });
   const PASS = ['# QA run', 'Verdict: Pass', 'Tested SHA: <sha>'];
@@ -468,5 +476,87 @@ describe('merge_policy: autonomous requires a passing QA run', () => {
     const out = await run(sb, r, 'gh pr merge 42');
     assert.equal(out.status, 2);
     assert.match(out.stderr, /merging is a human's/);
+  });
+  describe('a project-defined layout (qa_results_path)', () => {
+    const LAYOUT = {
+      qa_dir: 'qa-automation/agent-qa',
+      qa_results_path: 'plans/{epic}/{story}/{date}-{sha8}-results.md',
+      qa_multi_results_path: 'plans/{epic}/{date}-{sha8}-results.md',
+    };
+    const mk = (sb, profile = LAYOUT) => repo(sb, { qaDir: profile.qa_dir ?? '.claude/qa', profile });
+    const STORY = 'plans/CLOUD-1/CLOUD-2/2026-11-18-ab12cd34-results.md';
+
+    test('a results file at the templated path is the one the gate reads', async (t) => {
+      const sb = sandbox(t);
+      const r = mk(sb);
+      r.qaFile(STORY, PASS);
+      assert.equal((await run(sb, r, 'gh pr merge 42')).status, 0);
+    });
+
+    test('a run that covered several stories is found at the multi-story path', async (t) => {
+      const sb = sandbox(t);
+      const r = mk(sb);
+      r.qaFile('plans/CLOUD-1/2026-11-18-ab12cd34-results.md', PASS);
+      assert.equal((await run(sb, r, 'gh pr merge 42')).status, 0);
+    });
+
+    test('the same file with no template set is not found, and the message says where the gate looked', async (t) => {
+      const sb = sandbox(t);
+      const r = mk(sb, { qa_dir: LAYOUT.qa_dir });
+      r.qaFile(STORY, PASS);
+      const out = await run(sb, r, 'gh pr merge 42');
+      assert.equal(out.status, 2);
+      assert.match(out.stderr, /no QA run report under qa-automation\/agent-qa\/runs\//);
+    });
+
+    test('with a template set, the message names the folder the template starts in', async (t) => {
+      const sb = sandbox(t);
+      const r = mk(sb);
+      const out = await run(sb, r, 'gh pr merge 42');
+      assert.equal(out.status, 2);
+      assert.match(out.stderr, /no QA run report under qa-automation\/agent-qa\/plans\//);
+    });
+
+    test('the newest result wins across stories: a later Fail blocks, a later Pass clears an earlier Fail', async (t) => {
+      const sb = sandbox(t);
+      const r = mk(sb);
+      r.qaFile('plans/CLOUD-1/CLOUD-2/2026-11-17-11111111-results.md', ['Verdict: Fail', 'Tested SHA: <sha>']);
+      r.qaFile('plans/CLOUD-1/CLOUD-3/2026-11-18-22222222-results.md', PASS);
+      assert.equal((await run(sb, r, 'gh pr merge 42')).status, 0);
+      r.qaFile('plans/CLOUD-1/CLOUD-4/2026-11-19-33333333-results.md', ['Verdict: Fail', 'Tested SHA: <sha>']);
+      const out = await run(sb, r, 'gh pr merge 42');
+      assert.equal(out.status, 2);
+      assert.match(out.stderr, /not Pass/);
+    });
+
+    test('code pushed after QA tested it still makes the Pass stale, and plan or capture files do not', async (t) => {
+      const sb = sandbox(t);
+      const r = mk(sb);
+      r.qaFile(STORY, PASS);
+      r.qaFile('plans/CLOUD-1/CLOUD-2/audit-plan.md', ['Feature: audit']);
+      assert.equal((await run(sb, r, 'gh pr merge 42')).status, 0);
+      writeFileSync(join(sb.project, 'app.js'), 'three\n');
+      git(sb.project, 'commit', '-q', '-am', 'later change');
+      r.push();
+      const out = await run(sb, r, 'gh pr merge 42');
+      assert.equal(out.status, 2);
+      assert.match(out.stderr, /QA must re-run/);
+    });
+
+    test('a report in the old runs/*/report.md place is still accepted', async (t) => {
+      const sb = sandbox(t);
+      const r = mk(sb);
+      r.qaReport('2026-11-18-CLOUD-2', PASS);
+      assert.equal((await run(sb, r, 'gh pr merge 42')).status, 0);
+    });
+
+    test('a template that climbs out of qa_dir or names an unknown token is ignored', async (t) => {
+      for (const bad of ['../x/{date}.md', '/abs/{date}.md', 'plans/{nope}/r.md']) {
+        const sb = sandbox(t);
+        const r = mk(sb, { ...LAYOUT, qa_results_path: bad });
+        r.qaReport('2026-11-18-CLOUD-2', PASS);
+        assert.equal((await run(sb, r, 'gh pr merge 42')).status, 0, bad);
+      }
+    });
   });
 });
