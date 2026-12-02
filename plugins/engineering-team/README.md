@@ -33,6 +33,22 @@ Every agent reads it on dispatch. Agent definitions are installed plugin content
 .claude/qa/                  <- plans, scripts, fixtures, run evidence (or `qa_dir` in project.md)
 ```
 
+## QA library layout
+
+By default the `qa-specialist` keeps one plan per feature area (`plans/<area>.md`) and one run directory per ticket (`runs/<date>-<ticket>/`, with the tech lead's `report.md`), under `qa_dir`. If your QA team reads by epic and story, or names results differently, say so in `project.md` rather than editing the agent:
+
+```yaml
+qa_dir: qa-automation/agent-qa
+qa_plan_path: plans/{epic}/{story}/{area}-plan.md
+qa_results_path: plans/{epic}/{story}/{date}-{sha8}-results.md
+qa_multi_results_path: plans/{epic}/{date}-{sha8}-results.md   # a run that covers several stories
+qa_ticket_links: true
+```
+
+The paths are relative to `qa_dir`. Tokens: `{area}`, `{ticket}` and `{story}` (the ticket's key), `{epic}` (its parent's key), `{date}` and `{sha8}` (the first eight characters of the tested SHA). Unset keys keep the defaults above, so existing projects don't change. The `qa-specialist` and tech lead resolve the templates and put the resolved results path at the top of the report; the merge gate under `autonomous` finds the newest results file through `qa_results_path` (and still accepts `runs/*/report.md`), then reads its `Verdict:` and `Tested SHA:` lines as before. What a template can't say, such as that raw captures stay local and git-ignored, goes in a section of `project.md` the agents read.
+
+`qa_ticket_links: true` has the tech lead link the plan and the results file in every QA comment on the ticket and PR, as commit permalinks (`/blob/<sha>/…`), which keep working after the branch is deleted or rebuilt. `/init-team` asks how your team organizes plans when it sets up QA, but only an existing project's profile needs the keys added by hand.
+
 ## Choosing models
 
 Each agent's model is set in its definition, and a plugin update overwrites that. To run an agent on a different model, add a `## Models` table to `.claude/team/project.md`:
