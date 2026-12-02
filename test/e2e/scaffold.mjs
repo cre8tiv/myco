@@ -31,5 +31,10 @@ export function scaffoldShortlinks(root) {
   copyFileSync(join(FIXTURE, 'project.md'), join(repo, '.claude', 'team', 'project.md'));
   git(repo, 'add', '.claude/team/project.md');
   git(repo, 'commit', '-q', '-m', 'Add the engineering team profile');
+  // The clone's origin is a bundle that predates the profile commit. An isolated agent's worktree
+  // starts from origin/main, so with the remote left in place it would start without project.md.
+  // The package says the service repository has no remote anyway.
+  git(repo, 'remote', 'remove', 'origin');
+  git(docs, 'remote', 'remove', 'origin');
   return { repo, docs, package: join(repo, 'docs', 'design', 'short-links') };
 }

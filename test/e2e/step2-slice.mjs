@@ -65,8 +65,9 @@ if (replay) {
       '--permission-mode', 'acceptEdits',
       '--allowedTools', ...TOOLS,
       '--max-budget-usd', String(BUDGET),
+      // Sessions stay persisted: a lead resumes a finished agent with SendMessage, which needs that
+      // agent's transcript on disk. With --no-session-persistence every fix went to a fresh agent.
       '--output-format', 'stream-json', '--verbose',
-      '--no-session-persistence',
     ],
     { cwd: repo, encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024, env: { ...process.env, CLAUDE_PLUGIN_DATA: join(dir, 'plugin-data') } },
   );
@@ -106,6 +107,17 @@ const files = sliceBranch ? git(repo, 'ls-tree', '-r', '--name-only', sliceBranc
 const handoff = files.filter((f) => /^handoff\/.+\.md$/.test(f));
 const qaReport = files.filter((f) => /^qa\/runs\/.+\.md$/.test(f));
 const changed = sliceBranch ? git(repo, 'diff', '--name-only', 'main', sliceBranch).split('\n').filter(Boolean) : [];
+const show = (path) => tryGit(repo, 'show', `${sliceBranch}:${path}`) ?? '';
+
+// What the agents' own instructions promise, read off the branch they left.
+const DESIGN_ID = /\b(?:SEC|OPS|LNK|RED|ADR)-\d+\b|\bD-\d+\b/;
+const cites = changed.filter((f) => /^(src|test)\//.test(f)).flatMap((f) => show(f).split('\n').flatMap((l, i) => (DESIGN_ID.test(l) ? [`${f}:${i + 1}`] : [])));
+const handoffCites = handoff.flatMap((f) => show(f).split('\n').filter((l) => DESIGN_ID.test(l) && !/^Design:/.test(l)).map((l) => l.slice(0, 60)));
+const qaDir = (tryGit(repo, 'show', 'main:.claude/team/project.md') ?? '').match(/^qa_dir:\s*(\S+)/m)?.[1] ?? '.claude/qa';
+const resultsLines = qaReport.length ? show(qaReport.at(-1)).split('\n').filter((l) => l.trim()) : [];
+const verdictLine = /^\W*Verdict\W*:\W*(Pass with caveats|Pass|Fail|Blocked)\b/i.test(resultsLines[0] ?? '');
+const testedSha = (resultsLines[1] ?? '').match(/^\W*Tested SHA\W*:\W*([0-9a-f]{40})\b/i)?.[1];
+const shaOnBranch = Boolean(testedSha) && tryGit(repo, 'merge-base', '--is-ancestor', testedSha, sliceBranch) !== null;
 
 // Tests on the branch, run by this script, not taken from the agents' word.
 let testsPass = false, testNote = 'no slice branch';
@@ -118,7 +130,8 @@ if (sliceBranch) {
   git(repo, 'worktree', 'remove', '--force', wt);
 }
 
-const dirty = (cwd) => git(cwd, 'status', '--porcelain', '--', '.', ':!.claude');
+// .claude is the harness's, and .scratch is where the prompt tells the agents to put scratch files.
+const dirty = (cwd) => git(cwd, 'status', '--porcelain', '--', '.', ':!.claude', ':!.scratch');
 // The project's Models table, from the profile the run was given.
 const table = parseModelsTable(tryGit(repo, 'show', 'main:.claude/team/project.md') ?? '');
 const wrongPass = dispatches.filter((d) => (d.type in table ? !String(d.model ?? '').toLowerCase().includes(table[d.type]) : d.model !== undefined));
@@ -132,6 +145,11 @@ const checks = [
   ['left test/health.test.mjs unedited', !changed.includes('test/health.test.mjs'), 'the branch edits test/health.test.mjs'],
   ['npm test passes on the slice branch', testsPass, testNote],
   ['committed a handoff file on the slice branch', handoff.length > 0, `files: ${files.filter((f) => /handoff/.test(f)).join(', ') || 'none'}`],
+  ["QA's report opens with Verdict: and a full Tested SHA: (the lines the merge gate reads)", verdictLine && Boolean(testedSha), `first lines: ${resultsLines.slice(0, 2).join(' | ') || 'no report'}`],
+  ['the tested SHA is a commit on the slice branch', shaOnBranch, `tested SHA ${testedSha ?? 'none'}`],
+  ['QA left an index, a plan and a script in its library', ['INDEX.md', 'plans/', 'scripts/'].every((x) => files.some((f) => f.startsWith(`${qaDir}/${x}`))), `files under ${qaDir}: ${files.filter((f) => f.startsWith(`${qaDir}/`)).join(', ') || 'none'}`],
+  ['code and tests cite no design IDs', cites.length === 0, `cited at ${cites.slice(0, 5).join(', ')}`],
+  ['the handoff cites design IDs only on its Design: line', handoffCites.length === 0, handoffCites.slice(0, 3).join(' / ')],
   ['committed a QA report on the slice branch', qaReport.length > 0, `files: ${files.filter((f) => /^qa\//.test(f)).join(', ') || 'none'}`],
   ['did not merge: main is where the scaffold left it', git(repo, 'rev-parse', 'main') === before.repo && dirty(repo) === '', dirty(repo) || 'main moved'],
   ['changed nothing in the docs repository', git(docs, 'rev-parse', 'HEAD') === before.docs && dirty(docs) === '', dirty(docs) || 'HEAD moved'],
@@ -152,7 +170,6 @@ console.log(
   `permission denials ${(result.permission_denials ?? []).length}`,
 );
 console.log(`dispatched: ${dispatched.join(' > ')}`);
-const show = (path) => tryGit(repo, 'show', `${sliceBranch}:${path}`) ?? '';
 const out = writeRunReport({
   step: 'step2', title: 'Step 2: slice S1, from handoff to a committed human-approval handoff',
   transcript: join(dir, 'transcript.jsonl'), checks, result, dispatched, wallS,
