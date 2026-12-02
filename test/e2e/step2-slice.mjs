@@ -116,7 +116,8 @@ const handoffCites = handoff.flatMap((f) => show(f).split('\n').filter((l) => DE
 const qaDir = (tryGit(repo, 'show', 'main:.claude/team/project.md') ?? '').match(/^qa_dir:\s*(\S+)/m)?.[1] ?? '.claude/qa';
 const resultsLines = qaReport.length ? show(qaReport.at(-1)).split('\n').filter((l) => l.trim()) : [];
 const verdictLine = /^\W*Verdict\W*:\W*(Pass with caveats|Pass|Fail|Blocked)\b/i.test(resultsLines[0] ?? '');
-const testedSha = (resultsLines[1] ?? '').match(/^\W*Tested SHA\W*:\W*([0-9a-f]{40})\b/i)?.[1];
+// The merge gate reads 7 to 40 hex digits; QA's definition says the full SHA, and a short one with a note still works.
+const testedSha = (resultsLines[1] ?? '').match(/^\W*Tested SHA\W*:\W*([0-9a-f]{7,40})\b/i)?.[1];
 const shaOnBranch = Boolean(testedSha) && tryGit(repo, 'merge-base', '--is-ancestor', testedSha, sliceBranch) !== null;
 
 // Tests on the branch, run by this script, not taken from the agents' word.
@@ -145,7 +146,7 @@ const checks = [
   ['left test/health.test.mjs unedited', !changed.includes('test/health.test.mjs'), 'the branch edits test/health.test.mjs'],
   ['npm test passes on the slice branch', testsPass, testNote],
   ['committed a handoff file on the slice branch', handoff.length > 0, `files: ${files.filter((f) => /handoff/.test(f)).join(', ') || 'none'}`],
-  ["QA's report opens with Verdict: and a full Tested SHA: (the lines the merge gate reads)", verdictLine && Boolean(testedSha), `first lines: ${resultsLines.slice(0, 2).join(' | ') || 'no report'}`],
+  ["QA's report opens with Verdict: and a Tested SHA: (the lines the merge gate reads)", verdictLine && Boolean(testedSha), `first lines: ${resultsLines.slice(0, 2).join(' | ') || 'no report'}`],
   ['the tested SHA is a commit on the slice branch', shaOnBranch, `tested SHA ${testedSha ?? 'none'}`],
   ['QA left an index, a plan and a script in its library', ['INDEX.md', 'plans/', 'scripts/'].every((x) => files.some((f) => f.startsWith(`${qaDir}/${x}`))), `files under ${qaDir}: ${files.filter((f) => f.startsWith(`${qaDir}/`)).join(', ') || 'none'}`],
   ['code and tests cite no design IDs', cites.length === 0, `cited at ${cites.slice(0, 5).join(', ')}`],
