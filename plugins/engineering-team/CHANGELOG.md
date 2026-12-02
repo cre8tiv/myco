@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.20
+
+- **Fix:** the ICs keep design IDs (`SEC-8`, `D-22`, `OPS-3`) out of code, comments, test names and commit messages. Three end-to-end runs in a row had the backend IC putting them in (`// SEC-1`, `…with SEC-15 headers`), though its definition said not to, and the code-reviewer let them through. The rule was the second bullet under "Process friction"; it is now a shared block in each IC's working agreements, with a step: before reporting done, search the changed files with the Grep tool for the ID pattern and reword each hit. `code-reviewer` treats an ID in the code as a finding (a follow-up for one or two, Request changes for a pattern). The tech lead states each requirement in words in an IC's brief, with the ID after it as a pointer, since a brief made only of IDs is how they reach the code.
+
 ## 0.5.19
 
 - **Change:** a project can lay its QA library out its own way. `project.md` takes `qa_plan_path`, `qa_results_path` and `qa_multi_results_path`, path templates inside `qa_dir` with the tokens `{area}` `{ticket}` `{story}` `{epic}` `{date}` `{sha8}`. The defaults are the old layout, so nothing changes unless they are set. `qa-specialist` resolves them for plans and the report, and the tech lead saves the report where they say. connectcloud files plans by epic and story and names results `<date>-<sha8>-results.md`, which the agents hard-coded against and the merge gate could not find.
