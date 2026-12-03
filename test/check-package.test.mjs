@@ -277,6 +277,35 @@ describe('check-package.mjs', () => {
   });
 });
 
+describe('one owner per fact', () => {
+  const LONG = 'Waves release at 02:00 local time and a wave missed by the scheduler is released by hand the next morning';
+  const prd = edit(PRD, '| D-1 | Scope | Picking first |', `| D-1 | Scope | Picking first |\n| D-2 | When do waves release? | ${LONG} |`);
+
+  test('a consistent package gets no single-source note', async (t) => {
+    const r = await check(t, { 'prd.md': prd });
+    assert.equal(r.status, 0, r.stdout);
+    assert.doesNotMatch(r.stdout, /restates the text|cite line numbers/);
+  });
+
+  test("a decision's text copied into another document is named, as advice; citing its D-number is not", async (t) => {
+    const copied = edit(TECH, '## 11. Traceability', `## 6. Key flows\n\nThe scheduler follows the rule that ${LONG.toLowerCase()}.\n\n## 11. Traceability`);
+    const r = await check(t, { 'prd.md': prd, 'tech-design.md': copied });
+    assert.equal(r.status, 0, r.stdout);
+    assert.match(r.stdout, /NOTE {2}tech-design\.md restates the text of 1 decision from the PRD's log \(D-2\)/);
+    const cited = edit(TECH, '## 11. Traceability', '## 6. Key flows\n\nThe scheduler releases waves per D-2.\n\n## 11. Traceability');
+    assert.doesNotMatch((await check(t, { 'prd.md': prd, 'tech-design.md': cited })).stdout, /restates the text/);
+  });
+
+  test('a line number or a commit beside a claim is named; a commit in a header row or a Commit column is not', async (t) => {
+    const cites = edit(TECH, '## 11. Traceability', '## 3. Component changes\n\nThe expiry check sits in `src/auth/token.ts:42`, unchanged at `4f2a9c1`.\n\n## 11. Traceability');
+    const r = await check(t, { 'tech-design.md': cites });
+    assert.equal(r.status, 0, r.stdout);
+    assert.match(r.stdout, /NOTE {2}tech-design\.md: 1 line cite line numbers or commits/);
+    const allowed = edit(TECH, '| **Status** | Decided |', '| **Status** | Decided |\n| **Reviewed** | architecture.md as of `4f2a9c1` |') + '\n## 2. Grounded against\n\n| Codebase | Commit |\n| --- | --- |\n| orders | `4f2a9c1` |\n';
+    assert.doesNotMatch((await check(t, { 'tech-design.md': allowed })).stdout, /cite line numbers/);
+  });
+});
+
 test('the two copies of check-package.mjs are identical', () => {
   // The tech lead runs it from engineering-team, and the plugins can't import each other,
   // so each ships a copy (as with profile.mjs).

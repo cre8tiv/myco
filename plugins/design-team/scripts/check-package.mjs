@@ -34,7 +34,7 @@ if (!dir || !existsSync(join(dir, 'README.md'))) {
 
 /** @param {string} name @returns {string | null} file text with LF endings, or null */
 const read = (name) => (existsSync(join(dir, name)) ? readFileSync(join(dir, name), 'utf8').replace(/\r\n/g, '\n') : null);
-const DOCS = ['prd.md', 'architecture.md', 'security-review.md', 'tech-design.md', 'ux.md'];
+const DOCS = ['prd.md', 'architecture.md', 'security-review.md', 'tech-design.md', 'ux.md', 'facts.md'];
 const docs = Object.fromEntries(DOCS.map((d) => [d, read(d)]));
 const index = /** @type {string} */ (read('README.md'));
 
@@ -394,6 +394,54 @@ if (docs['ux.md']) {
     if (!moved.length) continue;
     const shown = moved.slice(0, 10).map((p) => `${p} (${changed.get(p)})`).join(', ');
     advice.push(`${name}: ${moved.length} of ${cited.size} files the documents cite changed since ${commit}: ${shown}${moved.length > 10 ? `, and ${moved.length - 10} more` : ''}. Re-read them before decomposing; a cited line or value may have moved`);
+  }
+}
+
+// ---- One owner per fact (advice, not a failure): a decision's text copied out of the PRD's log, and
+// code-level detail (line numbers, commits beside claims) in a design document. Each copy is one more
+// place a later decision has to reach, and the one it misses becomes drift between documents.
+{
+  /** @param {string} s @returns {string[]} lower-case words, markdown and punctuation dropped */
+  const words = (s) => s.toLowerCase().replace(/[`*_|>#[\]()]/g, ' ').match(/[a-z0-9][a-z0-9.'-]*[a-z0-9]|[a-z0-9]/g) || [];
+  const N = 12;
+  /** @param {string[]} w @returns {Set<string>} every run of N consecutive words */
+  const runs = (w) => {
+    const out = new Set();
+    for (let i = 0; i + N <= w.length; i++) out.add(w.slice(i, i + N).join(' '));
+    return out;
+  };
+  const decisions = [];
+  for (const r of tables(section(prd, /^(\d+\.\s*)?decisions\b/i)).flat()) {
+    const id = (Object.values(r)[0] || '').replace(/[`*]/g, '').trim();
+    const w = words(col(r, 'decision'));
+    if (/^D-\d+$/.test(id) && w.length >= N) decisions.push({ id, runs: runs(w) });
+  }
+  const others = { 'README.md': index, ...Object.fromEntries(Object.entries(docs).filter(([n, v]) => v && n !== 'prd.md')) };
+  for (const [name, text] of Object.entries(others)) {
+    const mine = runs(words(text));
+    const copied = decisions.filter((d) => [...d.runs].some((x) => mine.has(x))).map((d) => d.id);
+    if (copied.length) advice.push(`${name} restates the text of ${copied.length} decision${copied.length === 1 ? '' : 's'} from the PRD's log (${copied.slice(0, 8).join(', ')}${copied.length > 8 ? ', …' : ''}); cite the D-number instead, so the next decision has one place to change`);
+  }
+  const CODE = /(?:\.[A-Za-z0-9]{1,8}:\d+\b)|(?:\.[A-Za-z0-9]{1,8}`?\)?,?\s+\(?lines? \d+)|(?:`(?=[0-9a-f]*\d)[0-9a-f]{7,40}`)/;
+  for (const name of ['architecture.md', 'security-review.md', 'tech-design.md', 'ux.md']) {
+    const text = docs[name];
+    if (!text) continue;
+    // Commits are expected in a table with a Commit column (Grounded against, Codebases), in the
+    // document's header rows (| **Reviewed** | … |) and on a "Codebases read" line.
+    const lines = text.split('\n');
+    const hits = [];
+    let commitTable = false;
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      if (!/^\s*\|/.test(l)) commitTable = false;
+      else if (/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(lines[i + 1] || '')) commitTable = /commit/i.test(l);
+      if (!CODE.test(l) || commitTable || /^\s*\|\s*\*\*[^|]*\*\*\s*\|/.test(l) || /^\s*\*\*(codebases read|grounded at)/i.test(l)) continue;
+      hits.push(l);
+    }
+    if (hits.length) {
+      const first = hits[0].trim().replace(/\s+/g, ' ').slice(0, 90);
+      advice.push(`${name}: ${hits.length} line${hits.length === 1 ? '' : 's'} cite line numbers or commits (first: "${first}"); the code and git record those, and they go stale with the next commit. State the rule or name the module instead`);
+    }
   }
 }
 
