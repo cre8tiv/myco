@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.20
+
+- **Change:** the copy of `check-package.mjs` the tech lead runs matches design-team 0.7.0: it reads `facts.md`, and adds two advice notes (a decision's text restated outside the PRD's log, and line numbers or commits cited in design documents). Neither fails the check, so `--ready` is unchanged.
+
 ## 0.5.19
 
 - **Change:** a project can lay its QA library out its own way. `project.md` takes `qa_plan_path`, `qa_results_path` and `qa_multi_results_path`, path templates inside `qa_dir` with the tokens `{area}` `{ticket}` `{story}` `{epic}` `{date}` `{sha8}`. The defaults are the old layout, so nothing changes unless they are set. `qa-specialist` resolves them for plans and the report, and the tech lead saves the report where they say. connectcloud files plans by epic and story and names results `<date>-<sha8>-results.md`, which the agents hard-coded against and the merge gate could not find.

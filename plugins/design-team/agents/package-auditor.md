@@ -35,6 +35,8 @@ The PRD's **decision log** is the authority. A document that contradicts a D-ent
 
 Don't report style, wording or a missing nicety. Don't report a gap in one document that another document fills on purpose. Don't propose edits to the documents. If a point is uncertain, report it as uncertain, with what you could not establish.
 
+**A reference is agreement.** The package keeps each fact in one owner document and the others cite it by ID or link (a decision by its D-number, a control by `SEC-n`, an external fact by its `facts.md` heading). A document that cites the ID instead of repeating the text doesn't disagree with anything; don't report the missing copy. Do report a passage that restates an owned fact in different words when the two say different things, and list, after the disagreements, any passage that copies an owned fact at length, with file:line, as **Restated** — those are where the next drift will come from, and the fix is to replace the copy with the reference.
+
 ## Report
 
 Return text; don't write files. Start with one line: the SHA, how many documents and scenarios you covered, and how many disagreements you found. Then one entry per disagreement, in this shape:
