@@ -46,7 +46,6 @@ const run = spawnSync(
     '--allowedTools', 'Bash(git *)', 'Bash(node *)', 'Bash(npm *)', 'Bash(ls *)', 'Bash(cat *)',
     '--max-budget-usd', String(BUDGET),
     '--output-format', 'stream-json', '--verbose',
-    '--no-session-persistence',
   ],
   { cwd: repo, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: { ...process.env, CLAUDE_PLUGIN_DATA: join(dir, 'plugin-data') } },
 );

@@ -40,6 +40,15 @@ Shortlinks is a small internal HTTP service on Node.js (ESM, `node:http`, no dep
 
 None. This repository has no automated PR reviewers; skip the step.
 
+## Models
+
+The reviewer and QA run again on every fix, so they run on Sonnet here. The backend IC has no row and keeps the model its definition sets.
+
+| Agent | Model (`sonnet`, `opus` or `haiku`) | Why |
+| ----- | ----------------------------------- | --- |
+| code-reviewer | sonnet | reruns on every fix; this fixture exists to check the override reaches the dispatch |
+| qa-specialist | sonnet | same |
+
 ## Human approval and notification
 
 - **Merge policy:** human-approval — must match `merge_policy` above.

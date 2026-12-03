@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sandbox, runNode, script } from './helpers.mjs';
 import { scaffoldShortlinks, SIGNED_OFF } from './e2e/scaffold.mjs';
+import { parseModelsTable } from './e2e/models.mjs';
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
@@ -27,4 +28,15 @@ test('the shortlinks fixture scaffolds, and its package passes the readiness che
   const r = await runNode(script('design-team', 'check-package.mjs'), { args: [f.package, '--ready'] });
   assert.equal(r.status, 0, r.stdout);
   assert.match(r.stdout, /All \d+ checks passed/);
+});
+
+test('the Models table is read as the tech lead reads it: real rows only, and only that section', () => {
+  const text = 'x\n## Models\n\nprose\n\n| Agent | Model | Why |\n| --- | --- | --- |\n| code-reviewer | sonnet | r |\n| <e.g. qa-specialist> | <sonnet> | p |\n\n## Next\n| ic | opus | no |\n';
+  assert.deepEqual(parseModelsTable(text), { 'code-reviewer': 'sonnet' });
+  assert.deepEqual(parseModelsTable('no such section'), {});
+});
+
+test('the fixture profile moves the reviewer and QA to Sonnet and leaves the backend IC alone', () => {
+  const profile = readFileSync(join(import.meta.dirname, 'e2e', 'fixtures', 'shortlinks', 'project.md'), 'utf8');
+  assert.deepEqual(parseModelsTable(profile), { 'code-reviewer': 'sonnet', 'qa-specialist': 'sonnet' });
 });

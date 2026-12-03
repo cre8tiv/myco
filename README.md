@@ -306,5 +306,5 @@ The suite runs the hooks and scripts as Claude Code does, as processes with an e
 
 Behavior evals, which check what the agents and skills do with a real model, live in [`evals/`](evals/README.md). They cost money, so they run locally with `npm run eval` and not in CI.
 
-The engineering team's handoff and build cycle has its own end-to-end runs on a fixture project, `npm run e2e:step1` (about $0.50) and `npm run e2e:step2` (about $6, an hour). They run by hand; see [`test/e2e/`](test/e2e/README.md) for how to run one and read the report it leaves.
+The engineering team's handoff and build cycle has its own end-to-end runs on a fixture project, `npm run e2e:step1` (about $0.50) and `npm run e2e:step2` (about $4, under an hour). They run by hand; see [`test/e2e/`](test/e2e/README.md) for how to run one and read the report it leaves.
 Internals are documented in [`plugins/engineering-team/README.md`](plugins/engineering-team/README.md).
