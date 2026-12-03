@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0
+
+- **Change:** one owner per fact. Every agent carries a shared `single-source` block: a decision's text lives only in the PRD's decision log, a control's full text only in the security review, external facts only in a new `facts.md`, and other documents cite the ID or link. Design documents leave out what the code and git record: line numbers, regex and code bodies, test names, current version values, per-commit verification notes. On one package (5 documents, 93 decisions, 480 KB), only 3 of 73 design-team runs wrote a document; 45 copied a decision into another document ("Cascade D-56..D-69 into security review", "Fix one phrase in architecture SC-5") and 17 were audits, nine of them called "closing" or "final". The product-lead's step 6 told it to send every decision verbatim into every section it touches, while the tech-designer was told "trace, don't restate"; the product-lead now cascades by reference.
+- **Change:** `facts.md` (template `facts-template.md`), written by the product-lead during grounding: external APIs and limits, retention, measured volumes, external tools and formats, configuration. The package index lists it and the review page renders it last.
+- **Change:** the product-lead batches a round's cascade (each affected specialist once per round, with all its decisions) and skips a document whose only change would be repeating the decision. A defect in the build where the design is right goes to engineering, not into a D-entry: on the same package, live-test findings in the build became D-80..D-93 and were cascaded through four documents.
+- **Change:** the package-auditor treats a reference as agreement, and lists passages that copy an owned fact as **Restated**. The product-lead runs it once per round and re-runs it once after fixes; a second failing pass sends it to the restated text rather than another loop.
+- **Change:** templates say what each document owns; the PRD's SEC rows give ID, title, actor and priority with the full control in the security review; the PRD risks table is the one list of accepted risks; traceability names modules and kinds of test, not lines or test names; round history lives only in the index's change log.
+- **Change:** `check-package.mjs` adds two `NOTE`s, never failures: a document that restates a decision's text from the PRD's log (12 or more words in a row), and lines in architecture, security review, tech design or UX that cite line numbers or commits outside a header row or a table with a Commit column. It also reads `facts.md` for open questions and cited paths.
+
 ## 0.6.20
 
 - **Fix:** `check-package.mjs` accepts a note after the commit in the Codebases table (`96fd2f9 (unchanged through e5ee082)`). It required a bare SHA, so a package with that note failed the "records its commit" check, and the drift note skipped it. The SHA must start the cell and contain a digit; "see 4f2a9c1" and a word like "defaced" still fail.

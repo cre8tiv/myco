@@ -26,6 +26,7 @@ Table with columns `Document | Author | Status | Open questions`. List only the 
 | Document | Author | Status | Open questions |
 | --- | --- | --- | --- |
 | [PRD](prd.md) | product-lead | | |
+| [Facts](facts.md) | product-lead | | |
 | [Architecture](architecture.md) | architect | | |
 | [Security review](security-review.md) | security-reviewer | | |
 | [Tech design](tech-design.md) | tech-designer | | |
@@ -99,4 +100,4 @@ Write "None yet" when there are no rows.
 
 ## Change log
 
-One line per update: date, what changed, and the decisions applied.
+One line per update: date, round, and the decisions applied. This is the only place round history is kept; documents don't narrate rounds.
