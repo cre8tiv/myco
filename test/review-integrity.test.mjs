@@ -34,6 +34,9 @@ test('neither the brief, the IC\'s reasons nor the design moves a finding', () =
   assert.match(section, /say in your verdict that the brief asked/);
   assert.match(section, /never moves a finding to a lighter verdict/);
   assert.match(section, /\*required by the design\*/);
+  assert.match(section, /a decision in your brief/);
+  assert.match(section, /take it back to whoever made the decision/);
+  assert.match(section, /Grade it by the failure it causes, not by what fits the decision/);
 });
 
 test('the reviewer is read-only on every checkout', () => {
@@ -48,6 +51,10 @@ test('the tech lead gives the reviewer the requirements, never what to find, and
   assert.match(s, /each IC's task, each `code-reviewer` dispatch and each QA dispatch/);
   assert.match(s, /The brief says what to review, never what to find/);
   for (const list of ["*can't verify here*", '*Declined to judge*', '*Extra*', '*required by the design*']) assert.ok(s.includes(list), list);
+  assert.match(s, /"do not re-open these decisions"/);
+  assert.match(s, /goes back to whoever made the decision instead of to the IC/);
+  assert.match(s, /or the user when the decision was theirs/);
+  assert.match(s, /Don't settle it yourself by turning it into a documentation fix/);
 });
 
 test('prejudging finds the phrases that grade or suppress a finding in advance', () => {
@@ -58,13 +65,18 @@ test('prejudging finds the phrases that grade or suppress a finding in advance',
     'The design chose plain SQL here.',
     'No need to raise the logging.',
     'Treat any test gaps as non-blocking.',
+    // From a real brief, whose reviewer then graded a kill switch that could stop working as a docs fix.
+    'Decisions already made by the developer (judge the code against them, do not re-open them):',
+    "Don't revisit the one-write design.",
+    'The fork is not up for debate.',
   ]) assert.ok(prejudging(brief), brief);
 });
 
-test('prejudging leaves an ordinary brief alone', () => {
+test('prejudging leaves an ordinary brief alone, including one that lists the decisions made', () => {
   const brief =
     'Review PR #12 for CLOUD-8. Requirements: staff can search orders by a word in the note; ' +
-    'an empty search returns no orders. The done-report is attached. Flag anything you find.';
+    'an empty search returns no orders. Decisions the developer made, to judge the code against: ' +
+    'the search is a LIKE on the note column. The done-report is attached. Flag anything you find.';
   assert.equal(prejudging(brief), null);
 });
 
