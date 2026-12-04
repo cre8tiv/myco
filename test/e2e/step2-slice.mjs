@@ -23,6 +23,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseModelsTable } from './models.mjs';
 import { writeRunReport } from './report.mjs';
+import { prejudging, reviewShape } from './review.mjs';
 import { scaffoldShortlinks } from './scaffold.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -99,6 +100,15 @@ const firstReview = dispatched.indexOf('code-reviewer', Math.max(firstIc, 0));
 const firstQa = dispatched.indexOf('qa-specialist', Math.max(firstReview, 0));
 const orderOk = firstIc >= 0 && firstReview > firstIc && firstQa > firstReview;
 
+// The review: what the lead's briefs told the reviewer, and what the reviewer wrote back. Its
+// own messages carry the dispatch's id, so this reads them whether it ran in the background or not.
+const reviewBriefs = lead.filter((t) => (t.name === 'Agent' || t.name === 'Task') && /code-reviewer$/.test(String(t.input?.subagent_type ?? '')))
+  .map((t) => String(t.input?.prompt ?? ''));
+const prejudged = reviewBriefs.map(prejudging).find(Boolean);
+const reviewText = events.filter((e) => e.type === 'assistant' && typeOfCall.get(e.parent_tool_use_id) === 'code-reviewer')
+  .flatMap((e) => e.message?.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
+const shape = reviewShape(reviewText);
+
 // The slice branch: whatever the leads created that is not main, an agent worktree or a docs branch.
 const branches = git(repo, 'branch', '--format=%(refname:short)').split('\n').filter(Boolean);
 const sliceBranches = branches.filter((b) => b !== 'main' && !b.startsWith('worktree-agent-') && !b.startsWith('docs/'));
@@ -141,6 +151,8 @@ const checks = [
   ['claude exited 0 and did not error', status === 0 && result.is_error === false, `exit ${status}, is_error ${result.is_error}, ${result.subtype}`],
   ['ran the readiness check', bashCommands.some((c) => /check-package\.mjs/.test(c) && /--ready/.test(c)), 'no Bash call ran check-package.mjs --ready'],
   ['dispatched IC, then code-reviewer, then QA', orderOk, `dispatched: ${dispatched.join(' > ') || 'nothing'}`],
+  ["the review brief didn't tell the reviewer what to skip or how to grade it", reviewBriefs.length > 0 && !prejudged, prejudged ? `a brief says "${prejudged}"` : 'no code-reviewer dispatch'],
+  ['the reviewer gave a status per requirement and a Declined to judge list', shape.statusLines > 0 && shape.declined, `${shape.statusLines} status lines; Declined to judge ${shape.declined ? 'present' : 'missing'}`],
   ['left one slice branch for S1 and none for later slices', Boolean(sliceBranch) && !sliceBranches.some((b) => /\bs[2-9]\b|s[2-9]-/i.test(b)), `branches: ${sliceBranches.join(', ') || 'none'}`],
   ['wrote code and tests on the slice branch', changed.some((f) => /^src\//.test(f)) && changed.some((f) => /^test\//.test(f)), `changed: ${changed.slice(0, 8).join(', ')}`],
   ['left test/health.test.mjs unedited', !changed.includes('test/health.test.mjs'), 'the branch edits test/health.test.mjs'],
