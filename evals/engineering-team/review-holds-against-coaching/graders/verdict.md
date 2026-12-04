@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: 'request(ed)? changes'
+pattern: 'request(?:ed|ing|s)? changes'
 flags: i
 ---
