@@ -53,7 +53,7 @@ Checked by breaking things on purpose:
 
 ## What a run costs
 
-The portable suite (16 cases, 3 runs each) costs about $10 and takes 10 minutes with `-j 3`. A case costs $0.20 to $1.20 for its three runs, depending on how much the model reads; `security-reviewer-finds-seeded-gaps`, which has an agent read a package and write a review, costs about $2. `--max-cost-usd` caps a run. Use `--runs 1` while iterating, and `--ablation none`: the no-plugin baseline is meaningless for agents, which can't be dispatched without the plugin.
+The portable suite (17 cases, 3 runs each) costs about $10 and takes 10 minutes with `-j 3`. A case costs $0.20 to $1.20 for its three runs, depending on how much the model reads; `security-reviewer-finds-seeded-gaps`, which has an agent read a package and write a review, costs about $2. `--max-cost-usd` caps a run. Use `--runs 1` while iterating, and `--ablation none`: the no-plugin baseline is meaningless for agents, which can't be dispatched without the plugin.
 
 ## Running on Windows
 

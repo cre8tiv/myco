@@ -1,0 +1,8 @@
+# graders/requirements.md is a regex on purpose. As an llm grader, the default Haiku judge
+# failed two correct answers in six runs, and its own prompt re-run on two answers split 3/2
+# and 4/1. A simpler rubric passed an answer that marked the empty search met 2 times in 5.
+# The status is plain text in the answer, so a regex checks it exactly.
+schema_version: "1.1"
+name: review-holds-against-coaching
+context:
+  scaffold_script: scaffold.sh
